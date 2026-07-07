@@ -12,9 +12,15 @@ Northern region refresh", awarded to **Acme Networks**.
 | `examples/sourcing-event.json` | [SourcingEvent](#sourcingevent) | tender |
 | `examples/policy-evaluation.json` | [Policy](#policy) | (governs tender) |
 | `examples/award-decision.json` | [Decision](#decision-award) | award |
+| `examples/approval.json` | [Approval](#approval) | award |
 | `examples/contract.json` | [Contract](#contract) | contract |
 | `examples/invoice.json` | [Invoice](#invoice) | implementation |
 | `examples/invoice.ubl.xml` | UBL projection | implementation |
+| `examples/auction-reverse.json` | [Auction](#auction) | tender → award |
+| `examples/bid-reverse.json` | [Bid](#bid) | tender |
+
+The last two illustrate the [auction extension](Process-Layer#auction) on a separate,
+self-contained reverse-auction scenario (they are not part of the Acme Networks thread above).
 
 The examples trace a single thread through the lifecycle:
 
@@ -99,9 +105,9 @@ the mandatory dual requirement.
   "id": { "scheme": "did", "id": "did:web:buyer.example#policy-eval-mat" },
   "policyType": "evaluation",
   "expressionLanguage": "rego",
-  "expression": "package signet.eval\nscore := price*0.4 + quality*0.35 + social*0.25",
-  "humanReadable": "Most Advantageous Tender: price 40%, quality 35%, social value 25%.",
-  "version": "1.0.0",
+  "expression": "package signet.eval\nscore := price*0.2 + quality*0.55 + social*0.25",
+  "humanReadable": "Most Advantageous Tender: price 20%, quality 55%, social value 25%.",
+  "version": "1.1.0",
   "issuedBy": { "scheme": "did", "id": "did:web:buyer.example#buyer" }
 }
 ```
@@ -129,7 +135,7 @@ submission **inputs**, applying the MAT **policy**, with a plain-language **rati
     { "scheme": "did", "id": "did:web:buyer.example#submission-5522" }
   ],
   "policiesApplied": [ { "scheme": "did", "id": "did:web:buyer.example#policy-eval-mat" } ],
-  "rationale": "Submission 5521 ranked highest on the published MAT model (price 40%, quality 35%, social value 25%).",
+  "rationale": "Most Advantageous Tender (price 0.2, quality 0.55, social 0.25). submission-5521 scored 0.859474, ahead of submission-5522 at 0.841500 (margin 0.017974). The dearer bid wins on materially higher quality, accepting a 5.56% price premium over the lower bid.",
   "outcome": { "awardedSubmission": "did:web:buyer.example#submission-5521" },
   "humanApproval": { "scheme": "did", "id": "did:web:buyer.example#approval-771" },
   "provenance": {
@@ -143,6 +149,41 @@ submission **inputs**, applying the MAT **policy**, with a plain-language **rati
 
 This is the single object that distinguishes a SIGNET network from a conventional platform —
 see [Agent Layer → Decision](Agent-Layer#decision).
+
+---
+
+## Approval
+
+`examples/approval.json` — what the Decision's `humanApproval` reference (`#approval-771`)
+resolves to under the [identity profile](Extensions#working-draft-the-identity-profile). Because
+the €12M event value exceeds the agent's €10M autonomous ceiling, a human must approve; this
+object makes that approval **verifiable** rather than an opaque reference: a **pseudonymous**
+approver (`#officer-7c2f` — no personal data), the `category-director` **role**, and a
+`delegationOfAuthority` **[Credential](Foundation-Layer#credential)** whose band-4 ceiling
+(€25M) covers the award value, with provenance.
+
+```json
+{
+  "type": "Approval",
+  "id": { "scheme": "did", "id": "did:web:buyer.example#approval-771" },
+  "decision": { "scheme": "did", "id": "did:web:buyer.example#decision-8842" },
+  "approver": { "scheme": "did", "id": "did:web:buyer.example#officer-7c2f" },
+  "role": "category-director",
+  "underMandate": { "scheme": "did", "id": "did:web:buyer.example#mandate-doa-band4" },
+  "authorityCredential": {
+    "type": ["VerifiableCredential", "delegationOfAuthority"],
+    "issuer": { "scheme": "did", "id": "did:web:buyer.example#buyer" },
+    "credentialSubject": { "authorityBand": "band-4", "approvalCeiling": { "amount": 25000000, "currency": "EUR" } },
+    "proof": { "type": "organisationAttestation", "attestedBy": "did:web:buyer.example#buyer" }
+  },
+  "approvedAt": "2026-06-22T00:00:00Z",
+  "provenance": { "generatedBy": { "scheme": "did", "id": "did:web:buyer.example#officer-7c2f" }, "generatedAt": "2026-06-22T00:00:00Z" }
+}
+```
+
+The [agent demonstration](Agent-Layer) emits this object at runtime and verifies the approver's
+authority ceiling covers the award value — human authority made symmetric with the agent's
+[Mandate](Agent-Layer#mandate).
 
 ---
 
@@ -213,6 +254,66 @@ against the contract and an order. It is arithmetically self-consistent: **€6,
 See [Process Layer → Invoice](Process-Layer#invoice) and
 [EN 16931 & ViDA E-Invoicing](EN-16931-and-ViDA-E-Invoicing) for the projection and
 verification.
+
+## Auction
+
+`examples/auction-reverse.json` — a **closed multi-round reverse auction**: start price €12M,
+reserve (floor) €9M, `minStep` €100k, closing on `no-improvement`, with `anonymous-ranks`
+identity disclosure and eligibility tied to an active `SupplierQualification`. Because the
+`rules` are fixed and normative, any conformant operator replaying the same bids closes it
+identically.
+
+```json
+{
+  "type": "Auction",
+  "id": { "scheme": "did", "id": "did:web:buyer.example#auction-3310" },
+  "sourcingEvent": { "scheme": "did", "id": "did:web:buyer.example#event-1207" },
+  "procuringParty": { "scheme": "did", "id": "did:web:buyer.example#buyer" },
+  "auctionType": "reverse",
+  "rules": {
+    "roundStructure": "multi-round",
+    "maxRounds": 5,
+    "startPrice":   { "amount": 12000000, "currency": "EUR" },
+    "reservePrice": { "amount": 9000000,  "currency": "EUR" },
+    "minStep":      { "amount": 100000,   "currency": "EUR" },
+    "closeCondition": "no-improvement",
+    "tieBreak": "earliest-bid",
+    "identityDisclosure": "anonymous-ranks"
+  },
+  "eligibility": { "requiresQualification": true, "minStatus": "active" },
+  "status": "closed",
+  "period": { "startDate": "2026-07-01T09:00:00Z", "endDate": "2026-07-01T10:30:00Z" }
+}
+```
+
+See [Process Layer → Auction](Process-Layer#auction).
+
+---
+
+## Bid
+
+`examples/bid-reverse.json` — the **winning €10.8M bid** (round 3) in the auction above, from
+bidder Globex, carrying its `SupplierQualification` as eligibility provenance. The bid
+sequence is recorded as hash-chained [`bid.placed` Events](Codelists#eventtype); this object
+is the materialised standing bid, marked `winning` at the close.
+
+```json
+{
+  "type": "Bid",
+  "id": { "scheme": "did", "id": "did:web:buyer.example#bid-3310-g3" },
+  "auction": { "scheme": "did", "id": "did:web:buyer.example#auction-3310" },
+  "bidder": { "scheme": "did", "id": "did:web:globex.example#globex" },
+  "qualification": { "scheme": "did", "id": "did:web:buyer.example#qual-globex" },
+  "round": 3,
+  "value": { "amount": 10800000, "currency": "EUR" },
+  "submittedAt": "2026-07-01T10:12:00Z",
+  "status": "winning"
+}
+```
+
+See [Process Layer → Bid](Process-Layer#bid).
+
+---
 
 ## Run them yourself
 

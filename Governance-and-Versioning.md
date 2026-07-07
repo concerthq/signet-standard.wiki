@@ -9,6 +9,11 @@ how the standard is versioned, what counts as normative, and how changes are con
 - The artifacts are dedicated to the public domain under
   [CC0 1.0](https://github.com/concerthq/signet-standard/blob/main/LICENSE) — the vocabulary
   is meant to be implemented everywhere, by anyone, without friction or attribution burden.
+- The **conformance harness** under
+  [`conformance/`](https://github.com/concerthq/signet-standard/blob/main/conformance/LICENSE)
+  is instead licensed **Apache-2.0**: it is executable code implementers run and embed, and
+  Apache-2.0's express patent grant provides protection CC0 does not. Spec-under-CC0 /
+  code-under-Apache is the established open-standard pattern.
 - Concert holds **no proprietary claim** over the model; it stewards its evolution through
   the Standards Committee and the formal change-control process.
 - **No contributor, and no commercial operator (including Score Networks), gains a
@@ -49,6 +54,11 @@ From [CHANGELOG.md](https://github.com/concerthq/signet-standard/blob/main/CHANG
 
 | Version | Highlights |
 |---------|-----------|
+| **0.10.0** (2026-07) | [Commodity-risk extension](Extensions#working-draft-the-commodity-risk-extension) **technical artifacts**: six schemas (`ExposurePosition`, `CoveragePolicy` as a Policy subtype, `PriceMark`, `CoverageAssessment`, `Scenario`, `HedgeProposal`), ten codelists, an eleven-file full-loop worked example (`belowMinimum` → proposal → executed → `withinCorridor`, arithmetically reconciled), and the six conformance rules as an executable checker (`conformance/rules/check-commodity-risk.js`; three are cross-object checks beyond schema validation) — completing the extension accepted in principle in `governance/reviews/2026-07-commodity-risk.md`. Also lands the previously-undelivered onboarding extension spec at `docs/extensions/onboarding.md`. |
+| **0.9.0** (2026-07) | [Identity profile](Extensions#working-draft-the-identity-profile) (Working Draft): the `Approval` object makes `humanApproval` **resolvable and verifiable** (pseudonymous approver, role, `delegationOfAuthority` credential, provenance), with a normative **no-PII** rule for hash-anchored records; the agent demo emits the `Approval` and checks the approver's authority ceiling covers the award. Lands the [commodity-risk extension](Extensions#working-draft-the-commodity-risk-extension) Working Draft spec + Standards Committee review record (first member-proposed extension). Plus a **documentation & demo alignment** pass: README refreshed (conformance harness, the three demonstrations, extensions & profiles with status), `agent/README.md` corrected to the current MAT weighting, and extension specs consolidated under `docs/extensions/<id>.md` with an index. |
+| **0.8.0** (2026-07) | [Auction extension](Extensions#example-the-auction-extension): process-layer `Auction` (a profile of the sourcing flow — reverse / english / dutch / sealed-bid / multi-criteria) and `Bid`; the auction rules and canonical bid record are normative and **operator-independent** (any conformant operator closing the same bids under the same rules reaches the same `Award`), the close reuses `Decision`/`Award`, eligibility ties to `SupplierQualification`, and the bid history is a hash-chained `Event` trail; reverse-auction worked example; modelled on Prozorro's neutral-core architecture. |
+| **0.7.0** (2026-06) | **Settlement linkage** — `Obligation.dischargedBy` and `Invoice.settles` make the commitment→discharge loop traversable as data; a projection-skip guard proves `settles` never leaks into the Peppol BIS / UBL projection (ViDA convertibility unchanged); `eventType: obligation.discharged`; three conformance-checked fixtures (including a *pending* obligation carrying neither new field, proving the additions are optional). The MAT evaluation policy was reweighted to **price 20 / quality 55 / social 25**, and the award scenario now demonstrates a justified price premium (the dearer, higher-quality bid wins). |
+| **0.6.0** (2026-06) | **Supplier onboarding extension**: process-layer `OnboardingCase` (buyer-internal workflow) and `SupplierQualification` (durable status with first-class `conditional` qualification, value caps, category restrictions); reuses Credential/Policy/Decision/Event/Consent; screening results carried as **attestations**, never performed by SIGNET; two worked examples. |
 | **0.5.0** (2026-06) | [Agent demonstration](Agent-Layer) (`agent/`): a runnable proof that a synthetic agent takes a **governed, accountable, conformant** action — reads a SourcingEvent, is bounded by a Mandate (its €12M value exceeds the €10M autonomous ceiling, so human approval is required), applies the published MAT evaluation Policy, and emits an Award Decision with rationale, inputs, policies applied, human approval, and provenance, plus a five-event hash-chained trail; the runner verifies the output is conformance-clean (every object validates, the chain holds, tampering is detected); CI runs the demo on every commit. |
 | **0.4.0** (2026-06) | [Conformance harness](Conformance-Harness) (`conformance/`): Core/Full levels, the public suite, a reference adapter (reaches Full) and a broken adapter (rejected), neutrality rules CN-1…CN-4; `signet-to-ubl.js` refactored to a pure `toUBL()`; CI runs the harness on every commit. |
 | **0.3.0** (2026-06) | Runnable `signet-to-ubl.js` transform → Peppol BIS Billing 3.0; `verify-ubl.py` reconciliation; CI now proves convertibility on every push; committed `invoice.ubl.xml`. |
@@ -66,6 +76,15 @@ level definitions are illustrative of the model's shape and not yet frozen.
 
 To propose a change, see [Contributing](Contributing). For adding (rather than changing)
 structure, see [Extensions](Extensions).
+
+### Review records
+
+Standards Committee decision records are published in-repo under `governance/reviews/`, so the
+governance trail is public and versioned alongside the standard it governs. The first is
+`governance/reviews/2026-07-commodity-risk.md` — the review of the first **member-proposed**
+extension ([commodity-risk](Extensions#working-draft-the-commodity-risk-extension)), which
+records that member proposals are reviewed under the identical process, terms, and bar as any
+proposer, with no preferential path for any member.
 
 ## Marks
 
