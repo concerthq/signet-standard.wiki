@@ -9,18 +9,20 @@ SIGNET document down to OCDS simply omits it (see [Standards Mapping](Standards-
 |--------|---------|
 | [SyntheticAgent](#syntheticagent) | An AI agent operating as a first-class Party. |
 | [AgentCapability](#agentcapability) | A declared, discoverable capability (A2A Agent Card aligned). |
-| [Mandate](#mandate) | The bounded authority granted to an agent — the structural guarantee it cannot exceed its remit. |
+| [Mandate](#mandate) | The bounded authority granted to an agent — what it may do, within what limits, and where human approval is required. |
 | [Decision](#decision) | The accountability record: what was decided, by whom, under what authority, from what, why. |
 | [Policy](#policy) | Machine-readable, human-auditable rules — "rules as code". |
 
-## How the agent layer enforces governance
+## How the agent layer represents governance
 
-The three guarantees that make a SIGNET network *governed* rather than merely automated:
+The three structures that let a SIGNET network be *governed* rather than merely automated. Each is
+a representation the model requires; each becomes a guarantee only where an implementation is
+assessed against it:
 
 1. **Bounded authority.** A [Mandate](#mandate) lists exactly which capabilities an agent
    may exercise, the hard `constraints` it must respect, and the `approvalThresholds` above
-   which a human must approve. An agent acting outside its mandate is, by construction,
-   non-conforming.
+   which a human must approve. An implementation that permits an agent to act outside its mandate
+   fails the `E-MDT` endorsement; the core conformance levels do not test enforcement.
 2. **Accountable action.** Every material agent action produces a [Decision](#decision)
    recording the agent, the mandate relied on, the inputs considered, the policies applied,
    the rationale, the outcome, any human approval, and cryptographic provenance.
@@ -28,8 +30,9 @@ The three guarantees that make a SIGNET network *governed* rather than merely au
    *and* a `humanReadable` statement of the same rule — so the rule that governs the agent
    is the rule a human can review.
 
-> **See it run (v0.5.0).** The repository ships a runnable proof of exactly these three
-> guarantees: the [`agent/` demonstration](https://github.com/concerthq/signet-standard/tree/main/agent)
+> **See it run (v0.5.0).** The repository ships a runnable demonstration of exactly these three
+> structures, in the reference implementation:
+> the [`agent/` demonstration](https://github.com/concerthq/signet-standard/tree/main/agent)
 > (`npm run agent`). A synthetic agent awards a €12M contract — bounded by a Mandate whose
 > €10M autonomous-value ceiling forces **human approval**, applying the **published** MAT
 > evaluation Policy — and the runner then **verifies the agent's output is conformance-clean**:
@@ -76,7 +79,9 @@ are discoverable across organisational boundaries.
 ## Mandate
 
 The authority granted to an agent — what it may do, within what limits, and where human
-approval is required. **The structural guarantee that agents cannot exceed their remit.**
+approval is required. **The record of an agent's remit — the representation enforcement is
+tested against.** The Mandate states the bounds; whether an implementation applies them is a
+property of that implementation, assessed by the `E-MDT` endorsement.
 
 | Field | Type | Card. | Definition |
 |-------|------|-------|------------|
@@ -147,6 +152,26 @@ reviewable by humans. Policies are referenced from the process layer as
 
 See the worked instance: [`examples/policy-evaluation.json`](Worked-Examples#policy) — a
 Most-Advantageous-Tender scoring model expressed in Rego with a plain-language equivalent.
+
+## Honest limits
+
+What this layer establishes, and what it does not.
+
+**It does establish** that agent authority is *representable* — a Mandate says what an agent may
+do, within what limits, and above which thresholds a human must approve; *attributable* — a
+Decision names who decided, under what authority, from what inputs, applying which policies; and
+*auditable* — the ordered, hash-chained Event stream lets a third party reconstruct what happened
+and detect alteration.
+
+**It does not establish that agents obey their mandates.** That is a property of an
+implementation, not of the model, and no conformance level tests it. An implementation can record
+`underMandate` and `policiesApplied` impeccably while ignoring the limits those policies express,
+and reach **Full**. The proposed `E-MDT` endorsement is what would test it; it is not yet in
+force. See [Conformance Harness](Conformance-Harness).
+
+Nor does it establish that a human reviewed anything. A populated `humanApproval` is a claim
+recorded in the trail, and the identity profile makes such a claim verifiable and attributable —
+but verifiable is not the same as true, and no part of the standard performs identity-proofing.
 
 ## Where to go next
 
